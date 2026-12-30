@@ -408,26 +408,21 @@ export class EnvironmentService {
                         ...(exitInfo || {}),
                         ...cached.info,
                     };
-                } else if (
-                    (env.timezone?.trim() ||
-                        (env.language?.trim() &&
-                            env.language.trim().toLowerCase() !== 'auto')) &&
-                    (!exitInfo?.timezone || !exitInfo?.countryCode)
-                ) {
+                } else if (!exitInfo?.timezone || !exitInfo?.countryCode) {
                     try {
                         const probed = await Promise.race([
                             env.proxyId
                                 ? this.launchService.resolveManagedProxyExitInfoBeforeLaunch(
                                       env.proxyId,
                                       proxyAddress,
-                                      { needTimezone: true, timeoutMs: 1800 },
+                                      { needTimezone: true, timeoutMs: 2500 },
                                   )
                                 : this.launchService.resolveProxyExitInfoBeforeLaunch(
                                       proxyAddress,
                                       { needTimezone: true },
                                   ),
                             new Promise<null>((resolve) =>
-                                setTimeout(() => resolve(null), 1800),
+                                setTimeout(() => resolve(null), 2500),
                             ),
                         ]);
                         if (probed) {

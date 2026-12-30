@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
     evaluateLaunchConsistency,
     getTimeZoneOffsetMinutes,
+    isRestrictedExitCountry,
 } from '../electron/domain/launchGuard.js';
 
 test('evaluateLaunchConsistency passes cleanly when timezone/language align or use defaults', () => {
@@ -101,4 +102,34 @@ test('getTimeZoneOffsetMinutes returns finite offset difference between Shanghai
     const sh = getTimeZoneOffsetMinutes('Asia/Shanghai', new Date('2026-01-15T00:00:00Z'));
     const tk = getTimeZoneOffsetMinutes('Asia/Tokyo', new Date('2026-01-15T00:00:00Z'));
     assert.equal(tk - sh, 60);
+});
+
+test('evaluateLaunchConsistency blocks restricted exit regions such as CN and HK', () => {
+    assert.equal(isRestrictedExitCountry('hk'), true);
+    assert.equal(isRestrictedExitCountry('CN'), true);
+    assert.equal(isRestrictedExitCountry('US'), false);
+    assert.equal(isRestrictedExitCountry('JP'), false);
+
+    const res = evaluateLaunchConsistency({
+        env: {
+            id: 'e5',
+            name: '香港节点',
+            browserEngine: 'system-chrome',
+            proxyId: 'p1',
+            timezone: '',
+            language: 'en-US',
+        },
+        proxy: { id: 'p1', status: 'running' },
+        exitInfo: {
+            ip: '203.0.113.88',
+            countryCode: 'HK',
+            timezone: 'Asia/Hong_Kong',
+        },
+        hasFingerprintKernel: true,
+    });
+
+    assert.equal(res.ok, false);
+    assert.equal(res.hasError, true);
+    assert.equal(res.canAutoAlign, false);
+    assert.equal(res.issues.some((item) => item.id === 'restricted-region' && item.severity === 'error'), true);
 });

@@ -69,15 +69,26 @@ export function evaluateEnvironmentHealth({
                         : '内置代理服务异常，请查看代理日志。'),
             });
         } else if (exitInfo?.ip) {
-            items.push({
-                id: 'proxy',
-                label: proxyLabel,
-                status: 'pass',
-                value: `${exitInfo.ip}${exitInfo.countryCode ? ` (${exitInfo.countryCode})` : ''}`,
-                detail: isEn
-                    ? `Built-in sing-box proxy "${proxy.name}" is running normally; all traffic routes through the local loopback tunnel.`
-                    : `内置 sing-box 代理「${proxy.name}」运行正常，全流量经本地回环隧道转发。`,
-            });
+            const regionIssue = issueById.get('restricted-region');
+            if (regionIssue) {
+                items.push({
+                    id: 'proxy',
+                    label: proxyLabel,
+                    status: 'fail',
+                    value: `${exitInfo.ip} (${exitInfo.countryCode} · ${isEn ? 'Restricted' : '受限地区'})`,
+                    detail: regionIssue.detail,
+                });
+            } else {
+                items.push({
+                    id: 'proxy',
+                    label: proxyLabel,
+                    status: 'pass',
+                    value: `${exitInfo.ip}${exitInfo.countryCode ? ` (${exitInfo.countryCode})` : ''}`,
+                    detail: isEn
+                        ? `Built-in sing-box proxy "${proxy.name}" is running normally; all traffic routes through the local loopback tunnel.`
+                        : `内置 sing-box 代理「${proxy.name}」运行正常，全流量经本地回环隧道转发。`,
+                });
+            }
         } else {
             items.push({
                 id: 'proxy',
@@ -98,15 +109,26 @@ export function evaluateEnvironmentHealth({
         }
     } else if (proxyMode === 'manual' || proxyMode === 'global') {
         if (exitInfo?.ip) {
-            items.push({
-                id: 'proxy',
-                label: proxyLabel,
-                status: 'pass',
-                value: `${exitInfo.ip}${exitInfo.countryCode ? ` (${exitInfo.countryCode})` : ''}`,
-                detail: isEn
-                    ? `${proxyMode === 'manual' ? 'Manual proxy' : 'Global default proxy'} is reachable with Fail-Closed flags enabled.`
-                    : `${proxyMode === 'manual' ? '手动代理' : '全局默认代理'}连通正常，已启用 Fail-Closed 参数。`,
-            });
+            const regionIssue = issueById.get('restricted-region');
+            if (regionIssue) {
+                items.push({
+                    id: 'proxy',
+                    label: proxyLabel,
+                    status: 'fail',
+                    value: `${exitInfo.ip} (${exitInfo.countryCode} · ${isEn ? 'Restricted' : '受限地区'})`,
+                    detail: regionIssue.detail,
+                });
+            } else {
+                items.push({
+                    id: 'proxy',
+                    label: proxyLabel,
+                    status: 'pass',
+                    value: `${exitInfo.ip}${exitInfo.countryCode ? ` (${exitInfo.countryCode})` : ''}`,
+                    detail: isEn
+                        ? `${proxyMode === 'manual' ? 'Manual proxy' : 'Global default proxy'} is reachable with Fail-Closed flags enabled.`
+                        : `${proxyMode === 'manual' ? '手动代理' : '全局默认代理'}连通正常，已启用 Fail-Closed 参数。`,
+                });
+            }
         } else {
             items.push({
                 id: 'proxy',

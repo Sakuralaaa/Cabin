@@ -264,6 +264,7 @@ export function useProxiesController({
                 text: batchText,
                 namePrefix: batchPrefix.trim() || t('代理', 'Proxy'),
                 skipDuplicates: batchSkipDuplicates,
+                ipVersion: 'ipv4',
             });
             setBatchResult(result);
             onRefreshProxies();

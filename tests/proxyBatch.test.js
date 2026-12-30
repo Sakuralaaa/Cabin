@@ -274,3 +274,32 @@ test('parseBatchProxyText redacts schemeless and malformed credentials in error 
     assert.equal(result.errors[1].raw, '***@bad-host:99999');
     assert.equal(result.errors[2].raw, 'vless://***@:bad');
 });
+
+test('ProxyManager.batchImport applies explicit ipVersion when provided', async () => {
+    const { manager } = createBatchTestManager();
+    const checkedConfigs = [];
+    manager.core.check = async (cfg) => {
+        checkedConfigs.push(cfg);
+    };
+
+    const result = await manager.batchImport({
+        text: 'US-Res | socks5://user1:pass1@198.51.100.20:1080',
+        namePrefix: 'Batch',
+        skipDuplicates: true,
+        ipVersion: 'ipv4',
+    });
+
+    assert.equal(result.errors.length, 0);
+    assert.equal(result.imported.length, 1);
+    assert.equal(result.imported[0].ipVersion, 'ipv4');
+    assert.equal(checkedConfigs.length, 1);
+    assert.ok(
+        checkedConfigs[0].dns.servers.some(
+            (srv) => srv.tag === 'multichrome-remote-doh' && srv.server === '1.1.1.1',
+        ),
+    );
+    assert.deepEqual(checkedConfigs[0].route.rules[0], {
+        ip_cidr: ['::/0'],
+        action: 'reject',
+    });
+});

@@ -330,6 +330,7 @@ export interface BatchImportProxiesInput {
     text: string;
     namePrefix?: string;
     skipDuplicates?: boolean;
+    ipVersion?: ProxyIpVersion;
 }
 
 export interface BatchImportProxiesResult {

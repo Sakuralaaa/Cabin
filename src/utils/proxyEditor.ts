@@ -521,6 +521,6 @@ export const createEmptyProxyEditor = (): ProxyEditorState => ({
     rotationUrl: '',
     interfaceName: '',
     dnsPreset: 'alidns',
-    ipVersion: 'dual',
+    ipVersion: 'ipv4',
     preferIpv4: true,
 });

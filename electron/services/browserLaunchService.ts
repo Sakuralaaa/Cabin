@@ -67,6 +67,7 @@ import {
     resolveEffectiveLanguage,
     resolveTimezoneForCountry,
 } from '../domain/proxyGeo.js';
+import { isRestrictedExitCountry } from '../domain/launchGuard.js';
 import type {
     ChromeEnvironment,
     EnvironmentRepository,
@@ -713,6 +714,19 @@ export class BrowserLaunchService {
                     ? startupExitInfo?.timezone
                     : undefined) ||
                 undefined;
+            if (
+                proxyAddress &&
+                isRestrictedExitCountry(startupExitInfo?.countryCode)
+            ) {
+                throw new Error(
+                    `启动已阻断：检测到代理出口位于受限地区（${startupExitInfo?.countryCode}），为避免 Claude 等海外服务风控已终止启动。请更换至美国、日本、新加坡或欧洲等支持地区的干净 IP。`,
+                );
+            }
+            if (proxyAddress && shouldAutoMatchTz && !effectiveTimezone) {
+                throw new Error(
+                    '启动已阻断：未能通过代理获取出口时区，为防止暴露本机时区已终止启动。请检查代理连通性，或在环境详情中手动填写目标时区（例如 America/Los_Angeles）后再启动。',
+                );
+            }
             if (!manualTimezone && effectiveTimezone) {
                 log.info(
                     `[${env.name}] 未配置时区，已按代理 IP 自动匹配时区: ${effectiveTimezone}`,

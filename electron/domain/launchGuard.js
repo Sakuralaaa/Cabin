@@ -37,6 +37,16 @@ export function getTimeZoneOffsetMinutes(timeZone, date = new Date()) {
 
 const ZH_FRIENDLY_COUNTRIES = new Set(['CN', 'HK', 'TW', 'MO', 'SG']);
 
+export const RESTRICTED_EXIT_COUNTRIES = Object.freeze(
+    new Set(['CN', 'HK', 'MO', 'RU', 'BY', 'KP', 'IR', 'SY', 'CU']),
+);
+
+export function isRestrictedExitCountry(countryCode) {
+    if (typeof countryCode !== 'string') return false;
+    const normalized = countryCode.trim().toUpperCase();
+    return Boolean(normalized && RESTRICTED_EXIT_COUNTRIES.has(normalized));
+}
+
 /**
  * Evaluate pre-launch consistency across proxy, kernel, timezone, and language.
  * @param {{ env: any, proxy?: any, exitInfo?: any, hasFingerprintKernel?: boolean, now?: Date, locale?: string }} params
@@ -104,6 +114,20 @@ export function evaluateLaunchConsistency({
         typeof exitInfo?.timezone === 'string' && exitInfo.timezone.trim()
             ? exitInfo.timezone.trim()
             : '';
+
+    // 2.5 Restricted region exit check (prevents leaking CN, HK, MO, RU, etc. to Claude)
+    if (isRestrictedExitCountry(exitCountry)) {
+        issues.push({
+            id: 'restricted-region',
+            severity: 'error',
+            title: isEn
+                ? `Proxy Exit in Restricted Region (${exitCountry})`
+                : `代理出口位于受限地区（${exitCountry}）`,
+            detail: isEn
+                ? `Proxy exit resolved to ${exitCountry}${exitInfo?.ip ? ` (${exitInfo.ip})` : ''}, which is unsupported by Claude and similar services. Switch to a clean IP in a supported region (such as US, JP, SG, UK, or EU).`
+                : `检测到当前代理出口位于 ${exitCountry}${exitInfo?.ip ? `（${exitInfo.ip}）` : ''}，Claude 等海外服务不支持该地区，继续访问极易触发风控或封号。请更换至美国、日本、新加坡或欧洲等支持地区的干净 IP。`,
+        });
+    }
 
     // 3. Manual timezone vs proxy exit timezone check
     const manualTz = typeof env?.timezone === 'string' ? env.timezone.trim() : '';

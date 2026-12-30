@@ -77,3 +77,27 @@ test('evaluateEnvironmentHealth flags missing kernel as fail and timezone/langua
     assert.equal(byId.language.status, 'warn');
     assert.equal(byId.fingerprint.status, 'fail');
 });
+
+test('evaluateEnvironmentHealth marks restricted exit country (CN/HK) as fail', () => {
+    const report = evaluateEnvironmentHealth({
+        env: {
+            id: 'e3',
+            name: '受限出口环境',
+            proxyId: 'p1',
+            browserEngine: 'system-chrome',
+            language: 'en-US',
+        },
+        proxy: { id: 'p1', name: 'HK-1', status: 'running' },
+        proxyAddress: 'http://127.0.0.1:10801',
+        exitInfo: {
+            ip: '203.0.113.99',
+            countryCode: 'HK',
+            timezone: 'Asia/Hong_Kong',
+        },
+        hasFingerprintKernel: true,
+    });
+
+    assert.equal(report.overall, 'fail');
+    const byId = Object.fromEntries(report.items.map((i) => [i.id, i]));
+    assert.equal(byId.proxy.status, 'fail');
+});

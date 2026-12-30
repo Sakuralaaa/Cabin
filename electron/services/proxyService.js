@@ -670,8 +670,14 @@ export class ProxyService {
         return this.summary(record);
     }
 
-    async batchImport({ text, namePrefix = '代理', skipDuplicates = true } = {}) {
+    async batchImport({
+        text,
+        namePrefix = '代理',
+        skipDuplicates = true,
+        ipVersion,
+    } = {}) {
         if (this.closed) throw new Error('代理服务正在退出');
+        const resolvedIpVersion = normalizeProxyIpVersion(ipVersion, 'dual');
         const existingKeys = [];
         for (const record of this.repository.getRecords()) {
             const { meta } = this.repository.resolveSummaryMetadata(record);
@@ -744,13 +750,18 @@ export class ProxyService {
                                 config: simpleProxyToConfig(simple),
                             };
                         }
+                        if (resolvedIpVersion !== 'dual') {
+                            data.ipVersion = resolvedIpVersion;
+                        }
                         if (!this.repository.encryptionAvailable()) {
                             throw new Error(
                                 '系统安全存储不可用，无法保存代理配置',
                             );
                         }
                         await this.core.check(
-                            buildSingboxConfig(data.config, 0),
+                            buildSingboxConfig(data.config, 0, {
+                                ipVersion: resolvedIpVersion,
+                            }),
                         );
                         if (this.closed) {
                             throw new Error('代理服务正在退出');

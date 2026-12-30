@@ -2,6 +2,25 @@
 
 This file records Cabin releases and earlier MultiChrome history.
 
+## [0.19.4] - 2026-12-30
+
+### Changed
+
+- Default newly created and batch-imported proxies in the UI to IPv4 Only (`ipv4`), automatically enforcing remote `1.1.1.1` DoH resolution through the proxy tunnel and rejecting IPv6 (`::/0`) leaks.
+- Always probe proxy exit country and timezone during pre-launch consistency checks when a proxy is bound and exit metadata is missing.
+
+### Fixed
+
+- Block launching proxied profiles when the detected exit IP resolves to a restricted region (`CN`, `HK`, `MO`, `RU`, `BY`, `KP`, `IR`, `SY`, `CU`) in both pre-launch health checks and browser launch orchestration.
+- Fail closed instead of silently falling back to the host OS timezone when auto-match timezone is enabled on a proxied profile and exit timezone lookup fails.
+
+### 中文说明
+
+- 界面新建代理与批量导入代理默认采用「仅 IPv4」模式，自动经由代理隧道走远端 `1.1.1.1` DoH 解析并阻断 IPv6，避免本地 DNS 与 IPv6 泄露。
+- 绑定代理且尚未缓存出口地区或时区时，启动前一致性检查始终主动探测出口信息。
+- 在启动前健康自检与浏览器启动流程中均加入受限地区出口拦截（`CN`、`HK`、`MO`、`RU` 等），命中时直接阻断启动。
+- 当代理环境开启自动匹配时区但未能获取到出口时区时，改为 Fail-Closed 阻断启动，防止静默暴露本机时区。
+
 ## [0.19.3] - 2026-12-11
 
 ### Changed
